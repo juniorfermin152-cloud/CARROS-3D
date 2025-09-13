@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+obstacle.position.set(lane, 0.5, -50);
+scene.add(obstacle);
+obstacles.push(obstacle);
+}
+
+
+setInterval(()=>{ if(!gameOver) createObstacle(); },2000);
+
+
+camera.position.set(0,5,10);
+camera.lookAt(0,0,0);
+
+
+function levelUpEffect(){
+createParticles();
+aura.intensity = 2;
+setTimeout(()=> aura.intensity=0, 1000);
+}
+
+
+function updateLevel(){
+if(score % 200 === 0 && score>0){
+level++;
+speed += 0.05;
+road.material.color.setHSL(Math.random(),1,0.3);
+scene.background = new THREE.Color(Math.random(),Math.random(),Math.random());
+lines.forEach(l=> l.material.color.setHSL(Math.random(),1,0.7));
+car.material.color.setHSL(Math.random(),1,0.5);
+car.scale.set(1 + level*0.1, 1, 2);
+levelUpEffect();
+}
+}
+
+
+function resetGame(){
+obstacles.forEach(o=>scene.remove(o));
+obstacles = [];
+score = 0;
+level = 1;
+speed = 0.2;
+car.position.set(0,0.5,5);
+car.scale.set(1,1,2);
+car.material.color.set(0x00ff00);
+scene.background = new THREE.Color(0x000000);
+aura.intensity=0;
+document.getElementById("gameOver").style.display = "none";
+gameOver = false;
+}
+
+
+function animate(){
+if(gameOver){
+renderer.render(scene,camera);
+return;
+}
+requestAnimationFrame(animate);
+
+
+for(let o of obstacles){
+o.position.z += braking ? speed*0.3 : speed;
+if(o.position.z > 10){
+scene.remove(o);
+obstacles.splice(obstacles.indexOf(o),1);
+score+=10;
+updateLevel();
+}
+if(Math.abs(o.position.z - car.position.z)<1.5 && Math.abs(o.position.x - car.position.x)<1){
+document.getElementById("gameOver").innerHTML = `GAME OVER<br>Puntos: ${score}<br>Nivel alcanzado: ${level}<br><button onclick=resetGame()>Reiniciar</button>`;
+document.getElementById("gameOver").style.display = "block";
+gameOver = true;
+}
+}
+
+
+for(let l of lines){
+l.position.z += speed;
+if(l.position.z>10){ l.position.z=-200; l.material.color.setHSL(Math.random(),1,0.7); }
+}
+
+
+updateParticles();
+
+
+aura.position.copy(car.position);
+
+
+document.getElementById("ui").innerHTML = `Puntos: ${score} | Nivel: ${level}`;
+renderer.render(scene,camera);
+}
+
